@@ -105,7 +105,7 @@ class VenueProcessor:
                 t.velocityError, t.velocityFluctuation, t.longitude, t.latitude])
             runner_depth_back = market_depth[runner.selection]["B"]
             runner_depth_lay = market_depth[runner.selection]["L"]
-            self.market_depth_writer.writerow([self.ba_market.market_id,runner_depth_back[9]["odds"], runner_depth_back[8]["odds"], runner_depth_back[7]["odds"], runner_depth_back[6]["odds"], runner_depth_back[5]["odds"],
+            self.market_depth_writer.writerow([self.ba_market.market_id,runner.selectionId,runner_depth_back[9]["odds"], runner_depth_back[8]["odds"], runner_depth_back[7]["odds"], runner_depth_back[6]["odds"], runner_depth_back[5]["odds"],
                 runner_depth_back[4]["odds"], runner_depth_back[3]["odds"], runner_depth_back[2]["odds"], runner_depth_back[1]["odds"], runner_depth_back[0]["odds"],
                 runner_depth_lay[0]["odds"], runner_depth_lay[1]["odds"], runner_depth_lay[2]["odds"], runner_depth_lay[3]["odds"], runner_depth_lay[4]["odds"],
                 runner_depth_lay[5]["odds"], runner_depth_lay[6]["odds"], runner_depth_lay[7]["odds"], runner_depth_lay[8]["odds"], runner_depth_lay[9]["odds"]])
@@ -151,7 +151,7 @@ class VenueProcessor:
                     'Active', 'Cadence Error', 'Metres Back From Leader', 'Progress', 'Running Order',
                     'Speed', 'Speed Course Par', 'Speed Ranking', 'Stride Frequency', 'Stride Frequency Course Par',
                     'Velocity Error', 'Velocity Fluctuation', 'Longitude', 'Latitude'])
-                self.market_depth_writer.writerow(['Market Id', 'B10', 'B9', 'B8', 'B7', 'B6', 'B5', 'B4', 'B3', 'B2', 'B1',
+                self.market_depth_writer.writerow(['Market Id', 'Selection Id', 'B10', 'B9', 'B8', 'B7', 'B6', 'B5', 'B4', 'B3', 'B2', 'B1',
                     'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'])
                 self.counter = 0
                 self.ba.openMarket(ba_market.market_id, 1)
