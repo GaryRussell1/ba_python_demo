@@ -18,6 +18,52 @@ class VenueProcessor:
         # Called on BA thread; marshal to main thread
         self.dispatcher.post(self.on_prices_updated)
 
+    def extract_market_depth(self):
+        market_depth = self.ba.getMarketDepth()
+        depth = {}
+
+        if market_depth is None:
+            return depth
+
+        for selection_depth in market_depth:
+            back_prices = []
+            lay_prices = []
+
+            for price in selection_depth.prices:
+                if price.backAmountAvailable > 0:
+                    back_prices.append({
+                        "odds": price.odds,
+                        "amount": price.backAmountAvailable
+                    })
+
+                if price.layAmountAvailable > 0:
+                    lay_prices.append({
+                        "odds": price.odds,
+                        "amount": price.layAmountAvailable
+                    })
+
+            back_prices.sort(
+                key=lambda item: item["odds"],
+                reverse=True
+            )
+
+            lay_prices.sort(
+                key=lambda item: item["odds"]
+            )
+
+            while len(back_prices) < 10:
+                back_prices.append({"odds": 0, "amount": 0})
+
+            while len(lay_prices) < 10:
+                lay_prices.append({"odds": 0, "amount": 0})
+
+            depth[selection_depth.selection] = {
+                "B": back_prices[:10],
+                "L": lay_prices[:10]
+            }
+
+        return depth
+
     def on_prices_updated(self):
         timeStr = datetime.now().strftime("%H:%M:%S")
         #print(f"Prices updated event in venue {self.venue} at {timeStr}")
@@ -36,6 +82,7 @@ class VenueProcessor:
             self.csv_file.close()
             return
         if ba_prices[0].suspended or int(ba_prices[0].marketId) != self.ba_market.market_id: return
+        market_depth = self.extract_market_depth()
         tpd = self.ba.getTpd()
         if tpd is None: return
         tpd_selec = {}
@@ -56,6 +103,13 @@ class VenueProcessor:
                 t.active, t.cadenceError, t.metresBackFromLeader, t.progress, t.runningOrder,
                 t.speed, t.speedCoursePar, t.speedRanking, t.strideFrequency, t.strideFrequencyCoursePar,
                 t.velocityError, t.velocityFluctuation, t.longitude, t.latitude])
+            runner_depth_back = market_depth[runner.selection]["B"]
+            runner_depth_lay = market_depth[runner.selection]["L"]
+            self.market_depth_writer.writerow([self.ba_market.market_id,runner_depth_back[9]["odds"], runner_depth_back[8]["odds"], runner_depth_back[7]["odds"], runner_depth_back[6]["odds"], runner_depth_back[5]["odds"],
+                runner_depth_back[4]["odds"], runner_depth_back[3]["odds"], runner_depth_back[2]["odds"], runner_depth_back[1]["odds"], runner_depth_back[0]["odds"],
+                runner_depth_lay[0]["odds"], runner_depth_lay[1]["odds"], runner_depth_lay[2]["odds"], runner_depth_lay[3]["odds"], runner_depth_lay[4]["odds"],
+                runner_depth_lay[5]["odds"], runner_depth_lay[6]["odds"], runner_depth_lay[7]["odds"], runner_depth_lay[8]["odds"], runner_depth_lay[9]["odds"]])
+
 
     def process_markets(self, venue, win_markets, tab_index, dispatcher):
         self.ba.tabIndex = tab_index
@@ -87,6 +141,9 @@ class VenueProcessor:
                 csv_file_name=f"C:\\betfair_csv\\{self.venue}_{ba_market.start_time.strftime('%Y%m%d_%H%M')}.csv"
                 self.csv_file = open(csv_file_name, 'w', newline='')
                 self.writer = csv.writer(self.csv_file)
+                self.market_depth_csv_file_name=f"C:\\betfair_csv\\{self.venue}_{ba_market.start_time.strftime('%Y%m%d_%H%M')}_market_depth.csv"
+                self.market_depth_csv_file = open(self.market_depth_csv_file_name, 'w', newline='')
+                self.market_depth_writer = csv.writer(self.market_depth_csv_file)
                 self.writer.writerow(['Time', 'Venue', 'Market Id', 'Market Name', 'Market Start Time', 
                     'Runner Name', 'Selection Id', 'Back Odds', 'Lay Odds',
                     'Distance To Go In Metres', 'Fastest Speed', 'Leader Direction', 'Leader Distance', 'Leader Speed',
@@ -94,12 +151,14 @@ class VenueProcessor:
                     'Active', 'Cadence Error', 'Metres Back From Leader', 'Progress', 'Running Order',
                     'Speed', 'Speed Course Par', 'Speed Ranking', 'Stride Frequency', 'Stride Frequency Course Par',
                     'Velocity Error', 'Velocity Fluctuation', 'Longitude', 'Latitude'])
+                self.market_depth_writer.writerow(['Market Id', 'B10', 'B9', 'B8', 'B7', 'B6', 'B5', 'B4', 'B3', 'B2', 'B1',
+                    'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10'])
                 self.counter = 0
                 self.ba.openMarket(ba_market.market_id, 1)
                 success = self.ba.connectTpd()
                 if not success:
                     print("Failed to connect to TPD")
-                is_tpd_connected = self.ba.tpdConnected()
+                is_tpd_connected = self.ba.tpdConnected
                 print(f"TPD connected: {is_tpd_connected}")
                 break
 
